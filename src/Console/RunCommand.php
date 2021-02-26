@@ -78,6 +78,12 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
                 break;
             }
         }
+        
+        if (! $thisCode) {
+            foreach ($container->getSuccessCallbacks() as $callback) {
+                call_user_func($callback);
+            }
+        }
 
         if ($finishedCallbacks = $container->getFinishedCallbacks()) {
             $this->output->writeln('');

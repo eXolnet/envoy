@@ -79,12 +79,17 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
             }
         }
 
-        if ($exitCode == 0) {
+        if ($finishedCallbacks = $container->getFinishedCallbacks()) {
             $this->output->writeln('');
+            $this->output->writeln('FINISHED '. str_repeat('*', $this->terminal->getWidth() - 9));
         }
 
-        foreach ($container->getFinishedCallbacks() as $callback) {
+        foreach ($finishedCallbacks as $callback) {
             call_user_func($callback, $this->argument('task'));
+        }
+
+        if ($exitCode == 0) {
+            $this->output->writeln('');
         }
 
         return $exitCode;

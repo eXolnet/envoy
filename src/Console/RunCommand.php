@@ -88,7 +88,7 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
             call_user_func($callback, $this->argument('task'));
         }
 
-        if ($exitCode == 0) {
+        if ((int)$exitCode === 0) {
             $this->output->writeln('');
         }
 
@@ -192,10 +192,10 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
      */
     protected function displayOutput($type, $host, $line)
     {
-        $lines = explode("\n", $line);
+        $lines = explode(PHP_EOL, $line);
 
         foreach ($lines as $line) {
-            if (strlen(trim($line)) === 0) {
+            if (trim($line) === '') {
                 continue;
             }
 
@@ -205,7 +205,7 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
                 $host = $matches[0];
             }
 
-            if ($type == Process::OUT) {
+            if ($type === Process::OUT) {
                 $this->output->write('<comment>['.$host.']</comment>: '.rtrim($line).PHP_EOL);
             } else {
                 $this->output->write('<comment>['.$host.']</comment>: <fg=red>'.rtrim($line).'</>'.PHP_EOL);
@@ -228,7 +228,7 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
             && ! file_exists($envoyFile = getcwd().'/'.$file)
             && ! file_exists($envoyFile .= '.blade.php')
         ) {
-            echo "{$file} not found.\n";
+            echo "{$file} not found.".PHP_EOL;
 
             exit(1);
         }

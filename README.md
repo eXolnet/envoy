@@ -23,7 +23,7 @@ If you discover any security related issues, please email security@exolnet.com i
 ## Credits
 
 - [Taylor Otwell](https://github.com/taylorotwell)
-- [Patrick Gagnon-Renaud](https://github.com/pgrenaud)
+- [Pat Gagnon-Renaud](https://github.com/pgrenaud)
 - [All Contributors](../../contributors)
 
 ## License

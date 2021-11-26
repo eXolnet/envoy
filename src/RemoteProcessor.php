@@ -3,6 +3,7 @@
 namespace Laravel\Envoy;
 
 use Closure;
+use RuntimeException;
 use Symfony\Component\Process\Process;
 
 abstract class RemoteProcessor
@@ -29,39 +30,39 @@ abstract class RemoteProcessor
 
         $env = $this->getEnvironment($host);
 
-        if (in_array($target, ['local', 'localhost', '127.0.0.1'])) {
-            $process = Process::fromShellCommandline($task->script, null, $env);
+        foreach ($env as $k => $v) {
+            if ($v !== false) {
+                $env[$k] = 'export '.$k.'="'.$v.'"'.PHP_EOL;
+            }
         }
+
+        if ($this->isTargetLocal($target)) {
+            $executor = 'bash -se';
+        } else {
+            $executor = "ssh $target 'bash -se'";
+        }
+
+        $delimiter = 'EOF-LARAVEL-ENVOY';
 
         // Here we'll run the SSH task on the server inline. We do not need to write the
         // script out to a file or anything. We will start the SSH process then pass
         // these lines of output back to the parent callback for display purposes.
-        else {
-            $delimiter = 'EOF-LARAVEL-ENVOY';
+        if ($this->isRunningOnWindows() && ! $this->isTargetLocal($target)) {
+            $process = Process::fromShellCommandline("ssh $target -T");
 
-            foreach ($env as $k => $v) {
-                if ($v !== false) {
-                    $env[$k] = 'export '.$k.'="'.$v.'"'.PHP_EOL;
-                }
-            }
-
-            if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-                $process = Process::fromShellCommandline("ssh $target -T");
-
-                $process->setInput(
-                    implode(PHP_EOL, $env)
-                    .'set -e '.PHP_EOL
-                    .str_replace("\r", '', $task->script)
-                );
-            } else {
-                $process = Process::fromShellCommandline(
-                    "ssh $target 'bash -se' << \\$delimiter".PHP_EOL
-                    .implode(PHP_EOL, $env).PHP_EOL
-                    .'set -e'.PHP_EOL
-                    .$task->script.PHP_EOL
-                    .$delimiter
-                );
-            }
+            $process->setInput(
+                implode(PHP_EOL, $env)
+                .'set -e '.PHP_EOL
+                .str_replace("\r", '', $task->script)
+            );
+        } else {
+            $process = Process::fromShellCommandline(
+                "$executor << \\$delimiter".PHP_EOL
+                .implode(PHP_EOL, $env).PHP_EOL
+                .'set -e'.PHP_EOL
+                .$task->script.PHP_EOL
+                .$delimiter
+            );
         }
 
         return [$target, $process->setTimeout(null)];
@@ -95,5 +96,22 @@ abstract class RemoteProcessor
         }
 
         return $code;
+    }
+
+    /**
+     * @param string $target
+     * @return bool
+     */
+    protected function isTargetLocal(string $target): bool
+    {
+        return in_array($target, ['local', 'localhost', '127.0.0.1']);
+    }
+
+    /**
+     * @return bool
+     */
+    protected function isRunningOnWindows(): bool
+    {
+        return strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
     }
 }

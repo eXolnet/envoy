@@ -138,6 +138,10 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
         $this->output->writeln('');
         $this->output->writeln('TASK ['.$task.'] '. str_repeat('*', $this->terminal->getWidth() - 8 - strlen($task)));
 
+        foreach ($container->getBeforeCallbacks() as $callback) {
+            call_user_func($callback, $task);
+        }
+
         if (($exitCode = $this->runTaskOverSSH($container->getTask($task, $macroOptions))) > 0) {
             foreach ($container->getErrorCallbacks() as $callback) {
                 call_user_func($callback, $task);

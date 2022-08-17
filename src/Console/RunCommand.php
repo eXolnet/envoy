@@ -244,7 +244,10 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
         }
 
         with($container = new TaskContainer)->load(
-            $envoyFile, new Compiler, $this->getOptions()
+            $envoyFile,
+            new Compiler,
+            $this->argument('task'),
+            array_merge($this->getOptions(), ['__task' => $this->argument('task')])
         );
 
         return $container;

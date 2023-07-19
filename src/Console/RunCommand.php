@@ -226,11 +226,11 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
      */
     protected function loadTaskContainer()
     {
-        $path = $this->input->getOption('path', '');
+        $envoyFile = $this->input->getOption('path');
 
         $file = $this->input->getOption('conf');
 
-        if (! file_exists($envoyFile = $path)
+        if (! file_exists($envoyFile ?? '')
             && ! file_exists($envoyFile = getcwd().'/'.$file)
             && ! file_exists($envoyFile .= '.blade.php')
         ) {

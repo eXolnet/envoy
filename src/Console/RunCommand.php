@@ -195,7 +195,7 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
     /**
      * Display the given output line.
      *
-     * @param  int  $type
+     * @param  string  $type
      * @param  string  $host
      * @param  string  $line
      * @return void

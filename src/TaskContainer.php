@@ -152,7 +152,7 @@ class TaskContainer
 
         $__data = Arr::except(get_defined_vars(), [
             '__path', '__dir', '__compiler', '__data', '__serversOnly',
-            '__envoyPath', '__container', 'this',
+            '__envoyPath', '__container', 'this', '__task',
         ]);
 
         return $__data;
@@ -253,7 +253,7 @@ class TaskContainer
     {
         $data = Arr::except($data, [
             '__path', '__dir', '__compiler', '__data', '__serversOnly',
-            '__envoyPath', '__container', 'this',
+            '__envoyPath', '__container', 'this', '__task',
         ]);
 
         if (($path = $this->resolveImportPath($file)) === false) {

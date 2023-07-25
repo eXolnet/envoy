@@ -7,6 +7,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ConfirmationQuestion;
 use Symfony\Component\Console\Question\Question;
+use Symfony\Component\Console\Terminal;
 
 trait Command
 {
@@ -25,6 +26,13 @@ trait Command
     protected $output;
 
     /**
+     * The console command terminal.
+     *
+     * @var \Symfony\Component\Console\Terminal
+     */
+    protected $terminal;
+
+    /**
      * Execute the command.
      *
      * @param  \Symfony\Component\Console\Input\InputInterface  $input
@@ -35,6 +43,8 @@ trait Command
     {
         $this->input = $input;
         $this->output = $output;
+
+        $this->terminal = new Terminal();
 
         return (int) $this->fire();
     }

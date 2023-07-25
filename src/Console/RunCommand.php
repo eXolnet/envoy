@@ -10,7 +10,6 @@ use Laravel\Envoy\Task;
 use Laravel\Envoy\TaskContainer;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
-use Symfony\Component\Console\Terminal;
 use Symfony\Component\Process\Process;
 
 class RunCommand extends \Symfony\Component\Console\Command\Command
@@ -61,7 +60,6 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
     {
         $container = $this->loadTaskContainer();
 
-        $this->terminal = new Terminal();
 
         $exitCode = 0;
 

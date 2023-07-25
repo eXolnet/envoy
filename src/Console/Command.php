@@ -2,6 +2,7 @@
 
 namespace Laravel\Envoy\Console;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -151,5 +152,18 @@ trait Command
         }
 
         return $options;
+    }
+
+    /**
+     * @param  \Laravel\Envoy\TaskContainer  $container
+     * @return void
+     */
+    protected function displayVersions($container)
+    {
+        $this->output->writeln(Collection::make([
+            sprintf('PHP <info>%s</info>', PHP_VERSION),
+            $this->getApplication()?->getLongVersion(),
+            ($version = $container->getTemplateVersion()) ? sprintf('Template <info>%s</info>', $version) : null,
+        ])->filter()->join(', '));
     }
 }

@@ -60,6 +60,7 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
     {
         $container = $this->loadTaskContainer();
 
+        $this->displayVersions($container);
 
         $exitCode = 0;
 

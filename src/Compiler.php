@@ -35,6 +35,7 @@ class Compiler
         'SetupStart',
         'SetupStop',
         'Include',
+        'Version',
         'Servers',
         'MacroStart',
         'MacroStop',
@@ -265,6 +266,19 @@ class Compiler
         $pattern = $this->createMatcher('include');
 
         return preg_replace($pattern, '$1 <?php require_once$2; ?>', $value);
+    }
+
+    /**
+     * Compile Envoy version statements into valid PHP.
+     *
+     * @param  string  $value
+     * @return string
+     */
+    protected function compileVersion($value)
+    {
+        $pattern = $this->createMatcher('version');
+
+        return preg_replace($pattern, '$1<?php $__container->version$2; ?>', $value);
     }
 
     /**

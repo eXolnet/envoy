@@ -10,6 +10,13 @@ use InvalidArgumentException;
 class TaskContainer
 {
     /**
+     * The template version string.
+     *
+     * @var string|null
+     */
+    protected $templateVersion = null;
+
+    /**
      * All of the registered servers.
      *
      * @var array
@@ -192,6 +199,27 @@ class TaskContainer
                 preg_replace_callback("/(\s*)@run\('(.*)'\)/", $callback, $script)
             );
         }
+    }
+
+    /**
+     * Register the template version string with the container.
+     *
+     * @param  string  $version
+     * @return void
+     */
+    public function version(string $version)
+    {
+        $this->templateVersion = $version;
+    }
+
+    /**
+     * Get the template version string.
+     *
+     * @return string|null
+     */
+    public function getTemplateVersion()
+    {
+        return $this->templateVersion;
     }
 
     /**

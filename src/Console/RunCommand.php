@@ -8,11 +8,12 @@ use Laravel\Envoy\ParallelSSH;
 use Laravel\Envoy\SSH;
 use Laravel\Envoy\Task;
 use Laravel\Envoy\TaskContainer;
+use Symfony\Component\Console\Command\Command as SymfonyCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Process\Process;
 
-class RunCommand extends \Symfony\Component\Console\Command\Command
+class RunCommand extends SymfonyCommand
 {
     use Command;
 
@@ -27,21 +28,26 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
         '--help',
         '--quiet',
         '--version',
-        '--asci',
-        '--no-asci',
-        '--no-interactions',
+        '--ansi',
+        '--no-ansi',
+        '--no-interaction',
         '--verbose',
     ];
+
+    /**
+     * The hosts that have already been assigned a color for output.
+     *
+     * @var array
+     */
+    protected $hostsWithColor = [];
 
     /**
      * Configure the command options.
      *
      * @return void
      */
-    protected function configure()
+    protected function configure(): void
     {
-        $this->ignoreValidationErrors();
-
         $this->setName('run')
                 ->setDescription('Run an Envoy task.')
                 ->addArgument('task', InputArgument::REQUIRED)
@@ -49,6 +55,22 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
                 ->addOption('pretend', null, InputOption::VALUE_NONE, 'Dump Bash script for inspection')
                 ->addOption('path', null, InputOption::VALUE_REQUIRED, 'The path to the Envoy.blade.php file')
                 ->addOption('conf', null, InputOption::VALUE_REQUIRED, 'The name of the Envoy file', 'Envoy.blade.php');
+
+        foreach ($_SERVER['argv'] as $argument) {
+            if (! Str::startsWith($argument, '--') || in_array($argument, $this->ignoreOptions)) {
+                continue;
+            }
+
+            $option = explode('=', substr($argument, 2), 2);
+
+            if (! $this->getDefinition()->hasOption($option[0])) {
+                $this->addOption(
+                    $option[0],
+                    null,
+                    count($option) === 1 ? InputOption::VALUE_NONE : InputOption::VALUE_REQUIRED
+                );
+            }
+        }
     }
 
     /**
@@ -80,20 +102,20 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
 
         if (! $thisCode) {
             foreach ($container->getSuccessCallbacks() as $callback) {
-                call_user_func($callback);
+                call_user_func($callback, $this->argument('task'));
             }
         }
 
         if ($finishedCallbacks = $container->getFinishedCallbacks()) {
             $this->output->writeln('');
-            $this->output->writeln('FINISHED '. str_repeat('*', $this->terminal->getWidth() - 9));
+            $this->output->writeln('FINISHED '.str_repeat('*', $this->terminal->getWidth() - 9));
         }
 
         foreach ($finishedCallbacks as $callback) {
-            call_user_func($callback, $this->argument('task'));
+            call_user_func($callback, $this->argument('task'), $exitCode);
         }
 
-        if ((int)$exitCode === 0) {
+        if ((int) $exitCode === 0) {
             $this->output->writeln('');
         }
 
@@ -108,13 +130,28 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
      */
     protected function getTasks($container)
     {
-        $tasks = [$task = $this->argument('task')];
+        return $this->buildTaskList($container, $this->argument('task'));
+    }
 
+    /**
+     * Build a list of tasks starting from a task or macro name.
+     *
+     * @param  array  $tasks
+     * @param  \Laravel\Envoy\TaskContainer  $container
+     * @param  string  $task
+     * @return array
+     */
+    protected function buildTaskList($container, $task, $tasks = []): array
+    {
         if ($macro = $container->getMacro($task)) {
-            $tasks = $macro;
+            foreach ($macro as $task) {
+                $tasks = $this->buildTaskList($container, $task, $tasks);
+            }
+
+            return $tasks;
         }
 
-        return $tasks;
+        return array_merge($tasks, [$task]);
     }
 
     /**
@@ -135,7 +172,7 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
         }
 
         $this->output->writeln('');
-        $this->output->writeln('TASK ['.$task.'] '. str_repeat('*', $this->terminal->getWidth() - 8 - strlen($task)));
+        $this->output->writeln('TASK ['.$task.'] '.str_repeat('*', $this->terminal->getWidth() - 8 - strlen($task)));
 
         foreach ($container->getBeforeCallbacks() as $callback) {
             call_user_func($callback, $task);
@@ -201,24 +238,28 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
      */
     protected function displayOutput($type, $host, $line)
     {
-        $lines = explode(PHP_EOL, $line);
+        $pattern = '/[a-z_][a-z0-9_-]*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9]/';
 
-        foreach ($lines as $line) {
-            if (trim($line) === '') {
+        // Hide the SSH options from the host prefix, keeping only "user@hostname" when possible.
+        if (preg_match($pattern, $host, $matches)) {
+            $host = $matches[0];
+        }
+
+        $hostColor = $this->getHostColor($host);
+
+        foreach (explode("\n", $line) as $line) {
+            // Only right trim the line to keep its indentation.
+            $line = rtrim($line);
+
+            if ($line === '') {
                 continue;
             }
 
-            $pattern = '/[a-z_][a-z0-9_-]*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9]/';
-
-            if (preg_match($pattern, $host, $matches)) {
-                $host = $matches[0];
+            if ($type === Process::ERR) {
+                $line = '<fg=red>'.$line.'</>';
             }
 
-            if ($type === Process::OUT) {
-                $this->output->write('<comment>['.$host.']</comment>: '.rtrim($line).PHP_EOL);
-            } else {
-                $this->output->write('<comment>['.$host.']</comment>: <fg=red>'.rtrim($line).'</>'.PHP_EOL);
-            }
+            $this->output->write($hostColor.': '.$line.PHP_EOL);
         }
     }
 
@@ -229,9 +270,10 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
      */
     protected function loadTaskContainer()
     {
-        $envoyFile = $this->input->getOption('path');
+        $path = $this->input->getOption('path', '');
 
         $file = $this->input->getOption('conf');
+        $envoyFile = $path;
 
         if (! file_exists($envoyFile ?? '')
             && ! file_exists($envoyFile = getcwd().'/'.$file)
@@ -249,6 +291,25 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
         );
 
         return $container;
+    }
+
+    /**
+     * Return the hostname wrapped in a color tag.
+     *
+     * @param  string  $host
+     * @return string
+     */
+    protected function getHostColor($host)
+    {
+        $colors = ['yellow', 'cyan', 'magenta', 'blue'];
+
+        if (! in_array($host, $this->hostsWithColor)) {
+            $this->hostsWithColor[] = $host;
+        }
+
+        $color = $colors[array_search($host, $this->hostsWithColor) % count($colors)];
+
+        return "<fg={$color}>[{$host}]</>";
     }
 
     /**

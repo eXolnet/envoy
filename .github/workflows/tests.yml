@@ -1,6 +1,13 @@
 name: tests
 
-on: [push, pull_request]
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   tests:
@@ -9,18 +16,25 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        php: ['8.0', 8.1, 8.2]
-        laravel: [9, 10]
+        php: [8.3, 8.4, 8.5]
+        laravel: [12, 13]
         stability: [prefer-lowest, prefer-stable]
-        exclude:
-          - php: '8.0'
-            laravel: 10
+        include:
+          # illuminate/support 12 calls mb_split(), deprecated since PHP 8.6 (fixed in 13.9).
+          - php: 8.6
+            laravel: 13
+            stability: prefer-lowest
+          - php: 8.6
+            laravel: 13
+            stability: prefer-stable
 
     name: P${{ matrix.php }} - L${{ matrix.laravel }} - ${{ matrix.stability }}
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -35,16 +49,20 @@ jobs:
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
 
       - name: Cache dependencies
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-laravel-${{ matrix.laravel }}-php-${{ matrix.php }}-composer-${{ matrix.stability }}-${{ hashFiles('composer.json') }}
           restore-keys: ${{ runner.os }}-laravel-${{ matrix.laravel }}-php-${{ matrix.php }}-composer-${{ matrix.stability }}-
 
       - name: Install dependencies
-        run: |
-          composer require "illuminate/contracts=^${{ matrix.laravel }}" --no-interaction --no-update
-          composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-progress
+        run: composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-progress --with="illuminate/contracts:^${{ matrix.laravel }}"
+
+      - name: Audit dependencies
+        run: composer audit
+
+      - name: Run static analysis
+        run: composer analyse
 
       - name: Execute tests
         run: composer test

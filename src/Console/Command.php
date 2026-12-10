@@ -40,7 +40,7 @@ trait Command
      * @param  \Symfony\Component\Console\Output\OutputInterface  $output
      * @return int
      */
-    public function execute(InputInterface $input, OutputInterface $output)
+    public function execute(InputInterface $input, OutputInterface $output): int
     {
         $this->input = $input;
         $this->output = $output;
@@ -135,7 +135,7 @@ trait Command
         // the double hyphens in front of their name. We will make these available to the
         // Blade task file so they can be used in echo statements and other structures.
         foreach ($_SERVER['argv'] as $argument) {
-            if (! Str::startsWith($argument, '--') || in_array($argument, $this->ignoreOptions)) {
+            if (! Str::startsWith($argument, '--') || in_array($argument, $this->ignoreOptions ?? [])) {
                 continue;
             }
 

@@ -289,6 +289,10 @@ class Compiler
      */
     protected function compileServers($value)
     {
+        $value = preg_replace_callback('/@servers\(\[(.*?)\]\)/s', function ($matches) {
+            return '@servers(['.trim(preg_replace('/\s+/', ' ', $matches[1])).'])';
+        }, $value);
+
         $pattern = $this->createMatcher('servers');
 
         return preg_replace($pattern, '$1<?php $__container->servers$2; ?>', $value);
@@ -412,7 +416,7 @@ class Compiler
     {
         $pattern = $this->createPlainMatcher('finished');
 
-        return preg_replace($pattern, '$1<?php $_vars = get_defined_vars(); $__container->finished(function($task) use ($_vars) { extract($_vars, EXTR_SKIP); $2', $value);
+        return preg_replace($pattern, '$1<?php $_vars = get_defined_vars(); $__container->finished(function($task = null, $exitCode = null) use ($_vars) { extract($_vars, EXTR_SKIP); $2', $value);
     }
 
     /**
@@ -436,7 +440,7 @@ class Compiler
     {
         $pattern = $this->createPlainMatcher('success');
 
-        return preg_replace($pattern, '$1<?php $_vars = get_defined_vars(); $__container->success(function() use ($_vars) { extract($_vars); $2', $value);
+        return preg_replace($pattern, '$1<?php $_vars = get_defined_vars(); $__container->success(function($task = null) use ($_vars) { extract($_vars, EXTR_SKIP); $2', $value);
     }
 
     /**

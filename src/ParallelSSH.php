@@ -16,7 +16,7 @@ class ParallelSSH extends RemoteProcessor
      * @param  \Closure|null  $callback
      * @return int
      */
-    public function run(Task $task, Closure $callback = null)
+    public function run(Task $task, ?Closure $callback = null)
     {
         $processes = [];
 
@@ -39,6 +39,9 @@ class ParallelSSH extends RemoteProcessor
 
         while ($this->areRunning($processes)) {
             $this->gatherOutput($processes, $callback);
+
+            // Sleep to avoid pinning CPU core while we wait...
+            usleep(1000);
         }
 
         // Finally, we'll gather the output one last time to make sure no more output is

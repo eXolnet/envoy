@@ -6,10 +6,11 @@ use InvalidArgumentException;
 use Laravel\Envoy\Compiler;
 use Laravel\Envoy\ConfigurationParser;
 use Laravel\Envoy\TaskContainer;
+use Symfony\Component\Console\Command\Command as SymfonyCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
 
-class SshCommand extends \Symfony\Component\Console\Command\Command
+class SshCommand extends SymfonyCommand
 {
     use Command, ConfigurationParser;
 
@@ -22,9 +23,9 @@ class SshCommand extends \Symfony\Component\Console\Command\Command
         '--help',
         '--quiet',
         '--version',
-        '--asci',
-        '--no-asci',
-        '--no-interactions',
+        '--ansi',
+        '--no-ansi',
+        '--no-interaction',
         '--verbose',
     ];
 
@@ -33,7 +34,7 @@ class SshCommand extends \Symfony\Component\Console\Command\Command
      *
      * @return void
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this->ignoreValidationErrors();
 

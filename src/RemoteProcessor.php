@@ -3,9 +3,11 @@
 namespace Laravel\Envoy;
 
 use Closure;
-use RuntimeException;
 use Symfony\Component\Process\Process;
 
+/**
+ * @method string|null getConfiguredServer()
+ */
 abstract class RemoteProcessor
 {
     /**
@@ -15,7 +17,7 @@ abstract class RemoteProcessor
      * @param  \Closure|null  $callback
      * @return int
      */
-    abstract public function run(Task $task, Closure $callback = null);
+    abstract public function run(Task $task, ?Closure $callback = null);
 
     /**
      * Run the given script on the given host.

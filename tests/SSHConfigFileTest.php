@@ -267,7 +267,6 @@ EOT;
 
         $r = new ReflectionObject($sshConfig);
         $property = $r->getProperty('groups');
-        $property->setAccessible(true);
 
         return $property->getValue($sshConfig);
     }

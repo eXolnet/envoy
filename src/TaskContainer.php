@@ -305,13 +305,23 @@ class TaskContainer
             return $path;
         } elseif (($path = realpath(__DIR__.'/'.$file.'.blade.php')) !== false) {
             return $path;
-        } elseif (($path = realpath(__DIR__.'/../../../'.$file.'/Envoy.blade.php')) !== false) {
+        } elseif (($path = realpath($this->getVendorPath().'/'.$file.'/Envoy.blade.php')) !== false) {
             return $path;
         } elseif (($path = realpath(getcwd().'/vendor/'.$file.'/Envoy.blade.php')) !== false) {
             return $path;
         }
 
         return false;
+    }
+
+    /**
+     * Get the vendor directory where Envoy is installed.
+     *
+     * @return string
+     */
+    protected function getVendorPath()
+    {
+        return dirname(__DIR__, 3);
     }
 
     /**

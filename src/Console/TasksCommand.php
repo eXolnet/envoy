@@ -14,7 +14,7 @@ class TasksCommand extends \Symfony\Component\Console\Command\Command
      *
      * @return void
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this->setName('tasks')
                 ->setDescription('Lists all Envoy tasks and macros.');

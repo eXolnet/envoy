@@ -9,9 +9,11 @@ if (file_exists(__DIR__.'/../vendor/autoload.php')) {
 
 $app = new Symfony\Component\Console\Application('Exolnet Envoy', '1.110.0');
 
-$app->add(new Laravel\Envoy\Console\RunCommand);
-$app->add(new Laravel\Envoy\Console\SshCommand);
-$app->add(new Laravel\Envoy\Console\InitCommand);
-$app->add(new Laravel\Envoy\Console\TasksCommand);
+$app->addCommands([
+    new Laravel\Envoy\Console\RunCommand,
+    new Laravel\Envoy\Console\SshCommand,
+    new Laravel\Envoy\Console\InitCommand,
+    new Laravel\Envoy\Console\TasksCommand,
+]);
 
 $app->run();

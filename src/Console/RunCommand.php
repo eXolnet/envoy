@@ -38,7 +38,7 @@ class RunCommand extends \Symfony\Component\Console\Command\Command
      *
      * @return void
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this->ignoreValidationErrors();
 

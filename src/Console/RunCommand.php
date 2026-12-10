@@ -87,7 +87,7 @@ class RunCommand extends SymfonyCommand
         $exitCode = 0;
 
         foreach ($this->getTasks($container) as $task) {
-            $thisCode = $this->runTask($container, $task);
+            $thisCode = (int) $this->runTask($container, $task);
 
             if (0 !== $thisCode) {
                 $exitCode = $thisCode;
